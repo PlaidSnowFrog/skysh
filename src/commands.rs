@@ -1,9 +1,25 @@
-use std::env;
+use std::collections::HashMap;
+use std::{env, fs};
 use std::io::Write;
 use std::os::unix::process::CommandExt;
 use std::process::{exit, Command, Stdio};
 
 pub fn check_command(input: Vec<String>) {
+    let mut variables = HashMap::new();
+    let config_lines = read_config_lines()
+
+    for i in 0..config_lines.len() {
+        if i % 2 == 0 {
+            variables.insert(config_lines[i], config_lines[i + 1]);
+        }
+    }
+
+    // handle other variables
+    if input[0].as_str().chars().nth(0).unwrap() == '$' {
+        variables.insert(input[1].to_string(), input[0].as_str().trim_start().to_string());
+    }
+
+
     match input[0].as_str() {
         "cd" => {
             // Check if a directory was provided
@@ -49,4 +65,15 @@ pub fn check_command(input: Vec<String>) {
            }
        },
     }
+}
+
+fn read_config_lines() -> Vec<String> {
+    let mut path = env::home_dir()
+        .expect("Unable to get home directory");
+    path.push("/skyrc");
+
+    let raw = fs::read_to_string(path)
+        .expect("Unable to read config file");
+
+    raw.lines().map(|line| line.to_string()).collect()
 }
