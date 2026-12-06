@@ -25,6 +25,7 @@ pub fn prompt() -> io::Result<Input> {
 fn read_keys() -> io::Result<Input> {
     let mut buf = String::new();
     let mut out = io::stdout();
+    let mut cursor = 0;
 
     loop {
         let Event::Key(key) = event::read()? else { continue };
@@ -38,14 +39,22 @@ fn read_keys() -> io::Result<Input> {
                 let tokens = buf.split_whitespace().map(String::from).collect();
                 return Ok(Input::Line(tokens));
             }
+            KeyCode::Left => {
+                cursor -= 1;
+            }
+            KeyCode::Right => {
+                cursor += 1;
+            }
             KeyCode::Backspace => {
                 if buf.pop().is_some() {
                     write!(out, "\x08 \x08")?; // move back, erase char, move back
                 }
+                cursor -= 1;
             }
             KeyCode::Char(c) if !ctrl => {
-                buf.push(c);
+                buf.insert(cursor, c);
                 write!(out, "{c}")?; // raw mode doesn't echo, so we do it
+                cursor += 1;
             }
             _ => {}
         }
