@@ -1,9 +1,7 @@
 use std::env;
 use std::io::{self, Write};
-use crossterm::{
-    event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
-    terminal::{disable_raw_mode, enable_raw_mode},
-};
+use crossterm::{event::{self, Event, KeyCode, KeyEventKind, KeyModifiers}, queue, terminal::{disable_raw_mode, enable_raw_mode}};
+use crossterm::cursor::{MoveLeft, MoveRight};
 
 pub enum Input {
     Line(Vec<String>), // user pressed Enter; line already split into tokens
@@ -41,9 +39,11 @@ fn read_keys() -> io::Result<Input> {
             }
             KeyCode::Left => {
                 cursor -= 1;
+                queue!(out, MoveLeft(1));
             }
             KeyCode::Right => {
                 cursor += 1;
+                queue!(out, MoveRight(1));
             }
             KeyCode::Backspace => {
                 if buf.pop().is_some() {
