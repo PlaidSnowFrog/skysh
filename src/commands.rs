@@ -9,14 +9,20 @@ pub fn check_command(input: Vec<String>) {
     let config_lines = read_config_lines();
     let mut it = config_lines.iter().peekable();
 
+    // Handle PATH
+    variables.insert("PATH".to_string(), env::var("PATH").unwrap());
+
+
+    // Handle skyrc
     while let (Some(key), Some(value)) = (it.next(), it.next()) {
         variables.insert(key.to_string(), value.to_string());
     }
 
-    // handle other variables
+    // Handle other variables
     if input[0].as_str().chars().nth(0).unwrap() == '$' {
         variables.insert(input[1].to_string(), input[0].as_str().trim_start().to_string());
     }
+
 
 
     match input[0].as_str() {
@@ -56,6 +62,7 @@ pub fn check_command(input: Vec<String>) {
        _ => {
            match Command::new(&input[0])
                .args(&input[1..])
+               .envs(&variables)
                .env("SHELL", env::current_exe().expect("Could not get shell executable path"))
                .status()
            {
@@ -69,7 +76,7 @@ pub fn check_command(input: Vec<String>) {
 fn read_config_lines() -> Vec<String> {
     let mut path = env::home_dir()
         .expect("Unable to get home directory");
-    path.push("/skyrc");
+    path.push("skyrc");
 
     let raw = fs::read_to_string(path)
         .expect("Unable to read config file");
