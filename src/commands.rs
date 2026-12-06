@@ -6,12 +6,11 @@ use std::process::{exit, Command, Stdio};
 
 pub fn check_command(input: Vec<String>) {
     let mut variables = HashMap::new();
-    let config_lines = read_config_lines()
+    let config_lines = read_config_lines();
+    let mut it = config_lines.iter().peekable();
 
-    for i in 0..config_lines.len() {
-        if i % 2 == 0 {
-            variables.insert(config_lines[i], config_lines[i + 1]);
-        }
+    while let (Some(key), Some(value)) = (it.next(), it.next()) {
+        variables.insert(key.to_string(), value.to_string());
     }
 
     // handle other variables
