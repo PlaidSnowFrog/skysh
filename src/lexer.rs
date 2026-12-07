@@ -1,7 +1,7 @@
 use crate::lexer::Token::{Pipe, RedirIn, RedirOut, Word};
 
 #[derive(Debug, PartialEq)]
-enum Token {
+pub enum Token {
     Word(String),
     Pipe,
     RedirIn,  // <
