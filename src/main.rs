@@ -12,7 +12,11 @@ fn main() -> std::io::Result<()> {
 
     loop {
         match prompt()? {
-            Input::Line(tokens) => handle_command(tokens),
+            Input::Line(line) => {
+                let tokens = lexer::tokenize(&line);
+                let pipeline = parser::parse_tokens(tokens);
+                handle_command(pipeline);
+            }
             Input::Interrupt => println!("^C"), // drop the line, loop shows a new prompt
             Input::Eof => break,                // Ctrl+D on empty line
             _ => {panic!("Unexpected input")}

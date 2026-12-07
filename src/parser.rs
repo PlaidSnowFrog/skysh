@@ -1,26 +1,25 @@
 use crate::lexer::Token;
 
 #[derive(Debug, Default)]
-struct Command {
-    args: Vec<String>,
+pub struct Command {
+    pub(crate) args: Vec<String>,
     stdin: Option<String>,
     stdout: Option<String>
 }
-type Pipeline = Vec<Command>;
+pub type Pipeline = Vec<Command>;
 
-fn parse_tokens(input: Vec<Token>) -> Pipeline {
-    let mut command: Pipeline = vec![];
+pub(crate) fn parse_tokens(input: Vec<Token>) -> Pipeline {
+    let mut pipeline: Pipeline = vec![];
     let mut current = Command::default();
-
-    for token in input {
+    let mut iter = input.into_iter();
+    while let Some(token) = iter.next() {
         match token {
-            Token::Word(arg) => {current.args.push(arg.to_string());},
-            Token::Pipe => {command.push(std::mem::take(&mut current));},
-            Token::RedirIn => {},
-            Token::RedirOut => {},
+            Token::Word(arg) => current.args.push(arg),
+            Token::Pipe => pipeline.push(std::mem::take(&mut current)),
+            Token::RedirIn => if let Some(Token::Word(f)) = iter.next() { current.stdin = Some(f) },
+            Token::RedirOut => if let Some(Token::Word(f)) = iter.next() { current.stdout = Some(f) },
         }
     }
-    command.push(current);
-    return command;
-
+    pipeline.push(current);
+    pipeline
 }

@@ -8,17 +8,25 @@ pub enum Token {
     RedirOut, // >
 }
 
-fn tokenize(input: &str) -> Vec<Token> {
-    let mut tokens: Vec<Token> = Vec::new();
+pub(crate) fn tokenize(input: &str) -> Vec<Token> {
+    let mut tokens = Vec::new();
+    let mut current = String::new();
 
     for ch in input.chars() {
         match ch {
-            '|' => tokens.push(Pipe),
-            '>' => tokens.push(RedirIn),
-            '<' => tokens.push(RedirOut),
-            _ => tokens.push(Word(String::from(ch))),
+            ' ' | '\t' => flush(&mut current, &mut tokens),
+            '|' => { flush(&mut current, &mut tokens); tokens.push(Pipe); }
+            '<' => { flush(&mut current, &mut tokens); tokens.push(RedirIn); }
+            '>' => { flush(&mut current, &mut tokens); tokens.push(RedirOut); }
+            _ => current.push(ch),
         }
     }
+    flush(&mut current, &mut tokens);
+    tokens
+}
 
-    return tokens
+fn flush(current: &mut String, tokens: &mut Vec<Token>) {
+    if !current.is_empty() {
+        tokens.push(Word(std::mem::take(current)));
+    }
 }

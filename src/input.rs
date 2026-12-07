@@ -5,7 +5,7 @@ use crossterm::{event::{self, Event, KeyCode, KeyEventKind, KeyModifiers}, queue
 use crossterm::cursor::{MoveLeft, MoveRight, MoveToColumn};
 
 pub enum Input {
-    Line(Vec<String>), // user pressed Enter; line already split into tokens
+    Line(String), // user pressed Enter; line already split into tokens
     Interrupt,         // Ctrl+C
     Eof,               // Ctrl+D on empty line
 }
@@ -42,8 +42,7 @@ fn read_keys() -> io::Result<Input> {
             KeyCode::Char('c') if ctrl => return Ok(Input::Interrupt),
             KeyCode::Char('d') if ctrl && buf.is_empty() => return Ok(Input::Eof),
             KeyCode::Enter => {
-                let tokens = buf.split_whitespace().map(String::from).collect();
-                return Ok(Input::Line(tokens));
+                return Ok(Input::Line(buf.clone()));
             }
             KeyCode::Left => {
                 if cursor > 0 {

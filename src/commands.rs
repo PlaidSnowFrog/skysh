@@ -5,8 +5,13 @@ use std::io::{Error, Write};
 use std::os::unix::process::CommandExt;
 use std::process::{exit, Command, Stdio};
 use crate::input::read_history;
+use crate::parser::Pipeline;
 
-pub fn handle_command(input: Vec<String>) {
+pub fn handle_command(pipeline: Pipeline) {
+    let Some(cmd) = pipeline.into_iter().next() else { return };
+    if cmd.args.is_empty() { return; }
+    let input = cmd.args;
+    
     let mut variables = HashMap::new();
     let config_lines = read_config_lines();
     let mut it = config_lines.iter().peekable();
