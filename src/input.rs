@@ -113,7 +113,7 @@ fn read_keys() -> io::Result<Input> {
     }
 }
 
-fn read_history() -> io::Result<Vec<String>> {
+pub fn read_history() -> io::Result<Vec<String>> {
     let mut path = env::home_dir()
         .expect("unable to get home directory");
     path.push(".skyhistory");

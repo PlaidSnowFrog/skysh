@@ -1,9 +1,10 @@
 use std::collections::HashMap;
-use std::fs::{File, OpenOptions};
+use std::fs::{write, File, OpenOptions};
 use std::{env, fs};
 use std::io::{Error, Write};
 use std::os::unix::process::CommandExt;
 use std::process::{exit, Command, Stdio};
+use crate::input::read_history;
 
 pub fn handle_command(input: Vec<String>) {
     let mut variables = HashMap::new();
@@ -54,11 +55,22 @@ pub fn handle_command(input: Vec<String>) {
                 exit(0);
             }
         }
+        "history" => {
+            for line in read_history() {
+                println!("line")
+            }
+        }
+        "clrhistory" => {
+            clear_history();
+            println!("History cleared");
+        }
         "help" => {
             println!("Commands:");
             println!("  cd <directory> | change working directory");
             println!("  exit <code>    | exit the program with exit code <code> or 0 \
             if not provided");
+            println!("  history        | print command history");
+            println!("  clrhistory     | clear command history");
         }
        _ => {
            match Command::new(&input[0])
@@ -85,7 +97,7 @@ fn read_config_lines() -> Vec<String> {
     raw.lines().map(|line| line.to_string()).collect()
 }
 
-fn write_to_history(input: Vec<String>) -> Result<String, Error> {
+fn write_to_history(input: Vec<String>) -> Result<(), Error> {
     let mut path = env::home_dir()
         .expect("unable to get home directory");
     path.push(".skyhistory");
@@ -103,5 +115,14 @@ fn write_to_history(input: Vec<String>) -> Result<String, Error> {
     }
     write!(file, "\n").expect("Unable to write new line to file");
 
-    Ok("".to_string())
+    Ok(())
+}
+
+fn clear_history() -> Result<(), Error> {
+    let mut path = env::home_dir()
+        .expect("unable to get home directory");
+    path.push(".skyhistory");
+
+    write(path, "\n").expect("Unable to write to file");
+    Ok(())
 }
