@@ -1,4 +1,4 @@
-use std::env;
+use std::{env, fs, vec};
 use std::io::{self, Write};
 use crossterm::{event::{self, Event, KeyCode, KeyEventKind, KeyModifiers}, queue, terminal::{disable_raw_mode, enable_raw_mode}};
 use crossterm::cursor::{MoveLeft, MoveRight};
@@ -24,6 +24,8 @@ fn read_keys() -> io::Result<Input> {
     let mut buf = String::new();
     let mut out = io::stdout();
     let mut cursor = 0;
+    let history = read_history()?;
+    let mut history_idx: u32 = 0;
 
     loop {
         let Event::Key(key) = event::read()? else { continue };
@@ -45,6 +47,14 @@ fn read_keys() -> io::Result<Input> {
                 cursor += 1;
                 queue!(out, MoveRight(1));
             }
+            KeyCode::Up => {
+                history_idx += 1;
+                write!(out, "{}", history[history_idx as usize - 1])?;
+            }
+            KeyCode::Down => {
+                history_idx -= 1;
+                write!(out, "{}", history[history_idx as usize - 1])?;
+            }
             KeyCode::Backspace => {
                 if buf.pop().is_some() {
                     write!(out, "\x08 \x08")?; // move back, erase char, move back
@@ -60,4 +70,13 @@ fn read_keys() -> io::Result<Input> {
         }
         out.flush()?;
     }
+}
+
+fn read_history() -> io::Result<Vec<String>> {
+    let mut path = env::home_dir()
+        .expect("unable to get home directory");
+    path.push(".skyhistory");
+
+    let contents = std::fs::read_to_string(path)?;
+    Ok(contents.lines().map(str::to_owned).collect())
 }
