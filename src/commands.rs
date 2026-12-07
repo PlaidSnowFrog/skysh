@@ -1,10 +1,11 @@
 use std::collections::HashMap;
+use std::fs::{File, OpenOptions};
 use std::{env, fs};
-use std::io::Write;
+use std::io::{Error, Write};
 use std::os::unix::process::CommandExt;
 use std::process::{exit, Command, Stdio};
 
-pub fn check_command(input: Vec<String>) {
+pub fn handle_command(input: Vec<String>) {
     let mut variables = HashMap::new();
     let config_lines = read_config_lines();
     let mut it = config_lines.iter().peekable();
@@ -66,7 +67,7 @@ pub fn check_command(input: Vec<String>) {
                .env("SHELL", env::current_exe().expect("Could not get shell executable path"))
                .status()
            {
-               Ok(status) => { /* keep status.code() for $? later */ }
+               Ok(status) => { let _ = write_to_history(input); }
                Err(e) => eprintln!("skysh: {}: {}", input[0], e),
            }
        },
@@ -76,10 +77,31 @@ pub fn check_command(input: Vec<String>) {
 fn read_config_lines() -> Vec<String> {
     let mut path = env::home_dir()
         .expect("Unable to get home directory");
-    path.push("skyrc");
+    path.push(".skyrc");
 
     let raw = fs::read_to_string(path)
         .expect("Unable to read config file");
 
     raw.lines().map(|line| line.to_string()).collect()
+}
+
+fn write_to_history(input: Vec<String>) -> Result<String, Error> {
+    let mut path = env::home_dir()
+        .expect("unable to get home directory");
+    path.push(".skyhistory");
+
+    let filename = path.as_os_str().to_str().unwrap().to_string();
+
+    let mut file = File::options()
+        .read(true)
+        .append(true)
+        .create(true)
+        .open(filename)?;
+
+    for i in input.iter() {
+        write!(file, "{}", i).expect("Unable to write to file");
+    }
+    write!(file, "\n").expect("Unable to write new line to file");
+
+    Ok("".to_string())
 }

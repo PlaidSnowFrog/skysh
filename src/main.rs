@@ -1,4 +1,4 @@
-use crate::commands::check_command;
+use crate::commands::handle_command;
 use crate::input::{prompt, Input};
 
 pub mod input;
@@ -10,7 +10,7 @@ fn main() -> std::io::Result<()> {
 
     loop {
         match prompt()? {
-            Input::Line(tokens) => check_command(tokens),
+            Input::Line(tokens) => handle_command(tokens),
             Input::Interrupt => println!("^C"), // drop the line, loop shows a new prompt
             Input::Eof => break,                // Ctrl+D on empty line
             _ => {panic!("Unexpected input")}
