@@ -4,6 +4,7 @@ use crate::input::{prompt, Input};
 pub mod input;
 pub mod commands;
 pub mod signal_handling;
+mod parser;
 
 fn main() -> std::io::Result<()> {
     signal_handling::install()?; // so SIGINT doesn't kill the shell while a child runs
