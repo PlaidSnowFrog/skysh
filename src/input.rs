@@ -1,7 +1,8 @@
 use std::{env, fs, vec};
 use std::io::{self, Write};
+use crossterm::terminal::Clear;
 use crossterm::{event::{self, Event, KeyCode, KeyEventKind, KeyModifiers}, queue, terminal::{disable_raw_mode, enable_raw_mode}};
-use crossterm::cursor::{MoveLeft, MoveRight};
+use crossterm::cursor::{MoveLeft, MoveRight, MoveToColumn};
 
 pub enum Input {
     Line(Vec<String>), // user pressed Enter; line already split into tokens
@@ -18,6 +19,11 @@ pub fn prompt() -> io::Result<Input> {
     disable_raw_mode()?; // always restore the terminal, even if reading failed
     print!("\r\n");
     result
+}
+
+fn get_prompt_length() -> usize {
+    let prompt = format!("{:?} > ", env::current_dir().unwrap().to_str().unwrap());
+    return prompt.len()
 }
 
 fn read_keys() -> io::Result<Input> {
@@ -49,11 +55,25 @@ fn read_keys() -> io::Result<Input> {
             }
             KeyCode::Up => {
                 history_idx += 1;
-                write!(out, "{}", history[history_idx as usize - 1])?;
+                let entry = history[history_idx as usize - 1].clone();
+                queue!(out,
+                    MoveToColumn(get_prompt_length() as u16),
+                    Clear(crossterm::terminal::ClearType::UntilNewLine),
+                );
+                write!(out, "{}", entry)?;
+                buf = entry;
+                cursor = buf.len()
             }
             KeyCode::Down => {
                 history_idx -= 1;
-                write!(out, "{}", history[history_idx as usize - 1])?;
+                let entry = history[history_idx as usize - 1].clone();
+                queue!(out,
+                    MoveToColumn(get_prompt_length() as u16),
+                    Clear(crossterm::terminal::ClearType::UntilNewLine),
+                );
+                write!(out, "{}", entry)?;
+                buf = entry;
+                cursor = buf.len()
             }
             KeyCode::Backspace => {
                 if buf.pop().is_some() {
