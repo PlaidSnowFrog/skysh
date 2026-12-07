@@ -46,45 +46,66 @@ fn read_keys() -> io::Result<Input> {
                 return Ok(Input::Line(tokens));
             }
             KeyCode::Left => {
-                cursor -= 1;
-                queue!(out, MoveLeft(1));
+                if cursor > 0 {
+                    cursor -= 1;
+                    queue!(out, MoveLeft(1));
+                }
             }
             KeyCode::Right => {
-                cursor += 1;
-                queue!(out, MoveRight(1));
+                if cursor < buf.len() {
+                    cursor += 1;
+                    queue!(out, MoveRight(1));
+                }
             }
             KeyCode::Up => {
-                history_idx += 1;
-                let entry = history[history_idx as usize - 1].clone();
-                queue!(out,
-                    MoveToColumn(get_prompt_length() as u16),
-                    Clear(crossterm::terminal::ClearType::UntilNewLine),
-                );
-                write!(out, "{}", entry)?;
-                buf = entry;
-                cursor = buf.len()
+                if history_idx < history.len() as u32 {
+                  history_idx += 1;
+                  let entry = history[history_idx as usize - 1].clone();
+                     queue!(out,
+                     MoveToColumn(get_prompt_length() as u16),
+                     Clear(crossterm::terminal::ClearType::UntilNewLine),
+                    );
+                 write!(out, "{}", entry)?;
+                 buf = entry;
+                 cursor = buf.len()
+
+                }
             }
             KeyCode::Down => {
-                history_idx -= 1;
-                let entry = history[history_idx as usize - 1].clone();
-                queue!(out,
-                    MoveToColumn(get_prompt_length() as u16),
-                    Clear(crossterm::terminal::ClearType::UntilNewLine),
-                );
-                write!(out, "{}", entry)?;
-                buf = entry;
-                cursor = buf.len()
+                if history_idx > 1 {
+                    history_idx -= 1;
+                    let entry = history[history_idx as usize - 1].clone();
+                    queue!(out,
+                        MoveToColumn(get_prompt_length() as u16),
+                        Clear(crossterm::terminal::ClearType::UntilNewLine),
+                    );
+                    write!(out, "{}", entry)?;
+                    buf = entry;
+                    cursor = buf.len()
+                }
+                else {
+                    queue!(out,
+                        MoveToColumn(get_prompt_length() as u16),
+                        Clear(crossterm::terminal::ClearType::UntilNewLine),
+                    );
+                    buf = "".to_string();
+                    cursor = buf.len();
+                }
             }
             KeyCode::Backspace => {
                 if buf.pop().is_some() {
                     write!(out, "\x08 \x08")?; // move back, erase char, move back
                 }
-                cursor -= 1;
+                if cursor > 0 {
+                    cursor -= 1;
+                }
             }
             KeyCode::Char(c) if !ctrl => {
                 buf.insert(cursor, c);
-                write!(out, "{c}")?; // raw mode doesn't echo, so we do it
-                cursor += 1;
+                write!(out, "{c}")?; 
+                if cursor < buf.len() {
+                    cursor += 1;
+                }
             }
             _ => {}
         }
