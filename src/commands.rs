@@ -3,11 +3,16 @@ use std::fs::{write, File, OpenOptions};
 use std::{env, fs};
 use std::io::{Error, Write};
 use std::os::unix::process::CommandExt;
-use std::process::{exit, Command, Stdio};
+use std::process::{exit, Command, Stdio, ChildStdout};
 use crate::input::read_history;
 use crate::parser::Pipeline;
 
 pub fn handle_command(pipeline: Pipeline) {
+    if pipeline.len() > 1 {
+        run_pipeline(pipeline);
+        return
+    }
+
     let Some(cmd) = pipeline.into_iter().next() else { return };
     if cmd.args.is_empty() { return; }
     let input = cmd.args;
@@ -130,4 +135,23 @@ fn clear_history() -> Result<(), Error> {
 
     write(path, "\n").expect("Unable to write to file");
     Ok(())
+}
+
+fn run_pipeline(pipeline: Pipeline) {
+    let mut prev_out: Option<ChildStdout> = None;
+    let mut children: Vec<_> = vec![];
+    let last = pipeline.len() - 1;
+
+    for (i, cmd) in pipeline.into_iter().enumerate() {
+        let mut proc = Command::new(&cmd.args[0]);
+        proc.args(&cmd.args[1..]);
+        if let Some(out) = prev_out.take() { proc.stdin(out); }
+        if i < last { proc.stdout(Stdio::piped()); }
+
+        match proc.spawn() {
+            Ok(mut child) => { prev_out = child.stdout.take(); children.push(child); }
+            Err(e) => { eprintln!("skysh: {}: {}", cmd.args[0], e); return; }
+        }
+    }
+    for mut c in children { let _ = c.wait(); }
 }
