@@ -3,8 +3,8 @@ use crate::lexer::Token;
 #[derive(Debug, Default)]
 pub struct Command {
     pub(crate) args: Vec<String>,
-    stdin: Option<String>,
-    stdout: Option<String>
+    pub(crate) stdin: Option<String>,
+    pub(crate) stdout: Option<String>
 }
 pub type Pipeline = Vec<Command>;
 

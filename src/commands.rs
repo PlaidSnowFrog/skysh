@@ -146,6 +146,17 @@ fn run_pipeline(pipeline: Pipeline) {
         let mut proc = Command::new(&cmd.args[0]);
         proc.args(&cmd.args[1..]);
         if let Some(out) = prev_out.take() { proc.stdin(out); }
+
+        // Input Redirection
+        if let Some(path) = cmd.stdin {
+            let file = File::open(path);
+            proc.stdin(Stdio::from(file.unwrap()));
+        }
+        if let Some(path) = cmd.stdout {
+            let file = File::open(path);
+            proc.stdout(Stdio::from(file.unwrap()));
+        }
+
         if i < last { proc.stdout(Stdio::piped()); }
 
         match proc.spawn() {
