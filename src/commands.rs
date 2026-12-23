@@ -83,11 +83,23 @@ pub fn handle_command(pipeline: Pipeline) {
             println!("  clrhistory     | clear command history");
         }
        _ => {
-           match Command::new(&input[0])
-               .args(&input[1..])
+           let mut proc = Command::new(&input[0]);
+           proc.args(&input[1..])
                .envs(&variables)
-               .env("SHELL", env::current_exe().expect("Could not get shell executable path"))
-               .status()
+               .env("SHELL", env::current_exe().expect("Could not get shell executable path"));
+           if let Some(path) = cmd.stdin {
+               match File::open(&path) {
+                   Ok(f) => { proc.stdin(Stdio::from(f)); }
+                   Err(e) => { eprintln!("skysh: {}: {}", path, e); return; }
+               }
+           }
+           if let Some(path) = cmd.stdout {
+               match File::create(&path) {
+                   Ok(f) => { proc.stdout(Stdio::from(f)); }
+                   Err(e) => { eprintln!("skysh: {}: {}", path, e); return; }
+               }
+           }
+           match proc.status()
            {
                Ok(status) => { let _ = write_to_history(input); }
                Err(e) => eprintln!("skysh: {}: {}", input[0], e),
@@ -149,12 +161,17 @@ fn run_pipeline(pipeline: Pipeline) {
 
         // Input Redirection
         if let Some(path) = cmd.stdin {
-            let file = File::open(path);
-            proc.stdin(Stdio::from(file.unwrap()));
+            match File::open(&path) {
+                Ok(f) => { proc.stdin(Stdio::from(f)); }
+                Err(e) => { eprintln!("skysh: {}: {}", path, e); return; }
+            }
         }
+        // Output Redirection
         if let Some(path) = cmd.stdout {
-            let file = File::open(path);
-            proc.stdout(Stdio::from(file.unwrap()));
+            match File::create(&path) {
+                Ok(f) => { proc.stdout(Stdio::from(f)); }
+                Err(e) => { eprintln!("skysh: {}: {}", path, e); return; }
+            }
         }
 
         if i < last { proc.stdout(Stdio::piped()); }
