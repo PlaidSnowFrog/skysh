@@ -11,7 +11,7 @@ pub enum Input {
 }
 
 pub fn prompt() -> io::Result<Input> {
-    print!("{:?} > ", env::current_dir().unwrap().to_str().unwrap());
+    print!("{} > ", env::current_dir().unwrap().to_str().unwrap());
     io::stdout().flush()?;
 
     enable_raw_mode()?;
@@ -22,7 +22,7 @@ pub fn prompt() -> io::Result<Input> {
 }
 
 fn get_prompt_length() -> usize {
-    let prompt = format!("{:?} > ", env::current_dir().unwrap().to_str().unwrap());
+    let prompt = format!("{} > ", env::current_dir().unwrap().to_str().unwrap());
     return prompt.len()
 }
 

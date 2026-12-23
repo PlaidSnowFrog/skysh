@@ -16,18 +16,22 @@ pub(crate) fn tokenize(input: &str) -> Vec<Token> {
     let mut is_string = false;
 
     for ch in input.chars() {
-        if ch == '"' && !is_string {
-            tokens.push(Token::QuoteStart);
-            is_string = true;
-        } else if ch == '"' && is_string {
-            tokens.push(Token::QuoteEnd);
-            is_string = false;
-        }
-        if is_string {
-            current.push(ch);
+        if ch == '"' {
+            if is_string {
+                flush(&mut current, &mut tokens);
+                tokens.push(Token::QuoteEnd);
+                is_string = false;
+            } else {
+                flush(&mut current, &mut tokens);
+                tokens.push(Token::QuoteStart);
+                is_string = true;
+            }
+            continue;
         }
 
-        if !is_string {
+        if is_string {
+            current.push(ch);
+        } else {
             match ch {
                 ' ' | '\t' => flush(&mut current, &mut tokens),
                 '|' => { flush(&mut current, &mut tokens); tokens.push(Pipe); }

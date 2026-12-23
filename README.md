@@ -53,7 +53,7 @@ $ skysh
 
 ## Known limitations
 
-- **Quotes are not handled yet** — `"..."` and `'...'` are treated as literal characters instead of grouping.
+- **History is broken**: when piping or running multiple commands, only the first one gets saved.
 
 ## License
 
