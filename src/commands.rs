@@ -9,11 +9,12 @@ use crate::parser::Pipeline;
 
 pub fn handle_command(pipeline: Pipeline) {
     if pipeline.len() > 1 {
-        run_pipeline(pipeline);
+        run_pipeline(pipeline.clone());
+        let _ = write_to_history(pipeline.clone());
         return
     }
 
-    let Some(cmd) = pipeline.into_iter().next() else { return };
+    let Some(cmd) = pipeline.clone().into_iter().next() else { return };
     if cmd.args.is_empty() { return; }
     let input = cmd.args;
     
@@ -101,7 +102,7 @@ pub fn handle_command(pipeline: Pipeline) {
            }
            match proc.status()
            {
-               Ok(status) => { let _ = write_to_history(input); }
+               Ok(status) => { let _ = write_to_history(pipeline.clone()); }
                Err(e) => eprintln!("skysh: {}: {}", input[0], e),
            }
        },
@@ -119,7 +120,7 @@ fn read_config_lines() -> Vec<String> {
     raw.lines().map(|line| line.to_string()).collect()
 }
 
-fn write_to_history(input: Vec<String>) -> Result<(), Error> {
+fn write_to_history(input: Pipeline) -> Result<(), Error> {
     let mut path = env::home_dir()
         .expect("unable to get home directory");
     path.push(".skyhistory");
@@ -132,9 +133,13 @@ fn write_to_history(input: Vec<String>) -> Result<(), Error> {
         .create(true)
         .open(filename)?;
 
-    for i in input.iter() {
-        write!(file, "{}", i).expect("Unable to write to file");
+    for (idx, i) in input.iter().enumerate() {
+        if idx > 0 {
+            write!(file, " | ").expect("Unable to write to file");
+        }
+        write!(file, "{}", i.args.join(" ")).expect("Unable to write to file");
     }
+
     write!(file, "\n").expect("Unable to write new line to file");
 
     Ok(())

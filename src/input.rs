@@ -31,7 +31,8 @@ fn read_keys() -> io::Result<Input> {
     let mut out = io::stdout();
     let mut cursor = 0;
     let history = read_history()?;
-    let mut history_idx: u32 = 0;
+    let mut history_idx: usize = history.len();
+    let mut saved_line = String::new();
 
     loop {
         let Event::Key(key) = event::read()? else { continue };
@@ -57,37 +58,36 @@ fn read_keys() -> io::Result<Input> {
                 }
             }
             KeyCode::Up => {
-                if history_idx < history.len() as u32 {
-                  history_idx += 1;
-                  let entry = history[history_idx as usize - 1].clone();
-                     queue!(out,
-                     MoveToColumn(get_prompt_length() as u16),
-                     Clear(crossterm::terminal::ClearType::UntilNewLine),
-                    );
-                 write!(out, "{}", entry)?;
-                 buf = entry;
-                 cursor = buf.len()
-
-                }
-            }
-            KeyCode::Down => {
-                if history_idx > 1 {
+                if history_idx > 0 {
+                    if history_idx == history.len() {
+                        saved_line = buf.clone();
+                    }
                     history_idx -= 1;
-                    let entry = history[history_idx as usize - 1].clone();
+                    let entry = history[history_idx].clone();
                     queue!(out,
                         MoveToColumn(get_prompt_length() as u16),
                         Clear(crossterm::terminal::ClearType::UntilNewLine),
                     );
                     write!(out, "{}", entry)?;
                     buf = entry;
-                    cursor = buf.len()
+                    cursor = buf.len();
                 }
-                else {
+            }
+            KeyCode::Down => {
+                if history_idx < history.len() {
+                    history_idx += 1;
                     queue!(out,
                         MoveToColumn(get_prompt_length() as u16),
                         Clear(crossterm::terminal::ClearType::UntilNewLine),
                     );
-                    buf = "".to_string();
+                    if history_idx == history.len() {
+                        write!(out, "{}", saved_line)?;
+                        buf = saved_line.clone();
+                    } else {
+                        let entry = history[history_idx].clone();
+                        write!(out, "{}", entry)?;
+                        buf = entry;
+                    }
                     cursor = buf.len();
                 }
             }

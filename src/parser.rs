@@ -1,6 +1,6 @@
 use crate::lexer::Token;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Command {
     pub(crate) args: Vec<String>,
     pub(crate) stdin: Option<String>,
