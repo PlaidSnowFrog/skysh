@@ -51,10 +51,6 @@ $ skysh
 4. **Variables** are loaded from a `.skyrc` file on startup.
 5. On `exit` (or EOF), the terminal is restored to cooked mode.
 
-## Known limitations
-
-- **History is broken**: when piping or running multiple commands, only the first one gets saved.
-
 ## License
 
 MIT, see LICENSE for details.
